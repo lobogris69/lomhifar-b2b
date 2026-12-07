@@ -1,19 +1,25 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { isEmailConfigured, sendTestEmail } from '@/lib/email';
+import { getAdminSession } from '@/lib/auth';
+import { canAccessPath } from '@/lib/admin-roles';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 
 /**
- * Diagnóstico de emergencia del SMTP. Protegido por EMERGENCY_RESET_KEY
- * (igual que /emergency-password). Deshabilitado (404) si no hay clave.
+ * Diagnóstico del SMTP.
+ *
+ * Acceso: basta con estar logueado en el panel (rol con acceso a
+ * /admin/configuracion). Alternativamente, con EMERGENCY_RESET_KEY puesta,
+ * también sirve ?key=<KEY> (para scripts o si no se puede entrar al panel).
  *
  * Uso básico (envía un email de prueba con la config actual de Railway):
- *   /api/admin/emergency-email-test?key=<KEY>&to=<destino>
+ *   /api/admin/emergency-email-test?to=<destino>
  *
  * Modo SONDA (prueba varias combinaciones host/puerto con el MISMO
  * usuario/contraseña y dice cuál AUTENTICA bien, sin tocar Railway):
- *   /api/admin/emergency-email-test?key=<KEY>&probe=1
+ *   /api/admin/emergency-email-test?probe=1
  *
  * Sirve para cuando la contraseña es correcta pero sigue dando
  * "535 authentication failed": casi siempre es que el SERVIDOR SMTP no es
@@ -21,12 +27,19 @@ export const dynamic = 'force-dynamic';
  * smtp.titan.email) o el puerto/seguridad.
  */
 export async function GET(req: Request) {
-  const configuredKey = process.env.EMERGENCY_RESET_KEY;
-  if (!configuredKey) return new NextResponse('Not found', { status: 404 });
-
   const url = new URL(req.url);
-  if ((url.searchParams.get('key') ?? '') !== configuredKey) {
-    return new NextResponse('Clave incorrecta', { status: 403 });
+
+  // Guard: sesión de admin (acceso a /admin/configuracion) O clave de emergencia.
+  const configuredKey = process.env.EMERGENCY_RESET_KEY;
+  const keyOk = Boolean(configuredKey) && (url.searchParams.get('key') ?? '') === configuredKey;
+  if (!keyOk) {
+    const session = await getAdminSession();
+    if (!session || !canAccessPath(session.role, '/admin/configuracion')) {
+      return new NextResponse(
+        'No autorizado. Inicia sesión en el panel de administración y vuelve a abrir esta URL.',
+        { status: 403 },
+      );
+    }
   }
 
   const user = (process.env.SMTP_USER ?? '').trim();
