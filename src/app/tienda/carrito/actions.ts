@@ -223,8 +223,14 @@ export async function placeOrder(
   // Emails del pedido. Best-effort: el pedido YA está guardado en BD, así
   // que si el SMTP falla NO debe romperse la confirmación al cliente (si no,
   // vería un error 500 y podría reintentar creando pedidos duplicados).
-  try {
+  // Los dos envíos son INDEPENDIENTES: si el de la oficina falla, la copia al
+  // cliente se intenta igual (y al revés). Los fallos se recogen para avisar
+  // por Telegram, que así nunca dejan un pedido sin que nadie se entere.
+  const emailFails: string[] = [];
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+
   // Email a Lomhifar
+  try {
   await sendEmail({
     to: recipients,
     replyTo: customer.email,
@@ -250,9 +256,13 @@ export async function placeOrder(
       <p style="margin-top:24px;color:#637787;font-size:12px;">Plazo de entrega estimado: ${deliveryDays} días laborables.</p>
     `, { preheader: `Pedido #${order.number} de ${customer.pharmacyName} · ${formatEuros(order.totalCents)}` }),
   });
+  } catch (err) {
+    emailFails.push('aviso a Lomhifar/oficina');
+    console.error('[carrito] Fallo al enviar el email del pedido a la oficina (el pedido SÍ se ha guardado):', err);
+  }
 
   // Copia al cliente
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+  try {
   await sendEmail({
     to: customer.email,
     subject: `Confirmación de pedido #${order.number} · Lomhifar`,
@@ -291,16 +301,21 @@ export async function placeOrder(
     `, { preheader: `Pedido #${order.number} confirmado · Lomhifar` }),
   });
   } catch (err) {
-    console.error('[carrito] Fallo al enviar los emails del pedido (el pedido SÍ se ha guardado correctamente):', err);
+    emailFails.push('copia al cliente');
+    console.error('[carrito] Fallo al enviar la copia del pedido al cliente (el pedido SÍ se ha guardado):', err);
   }
 
   // Aviso por Telegram (respaldo del email). Independiente del bloque de
   // emails: debe llegar aunque el SMTP falle. Best-effort: nunca rompe el flujo.
+  // Si algún email falló, se avisa aquí para que no pase desapercibido.
   await notifyTelegram(
     `🛒 <b>Nuevo pedido #${order.number}</b>${esPrueba ? ' [PRUEBA]' : ''}\n` +
     `${tgEscape(customer.pharmacyName)}\n` +
     `${totals.totalUnits} uds · <b>${formatEuros(order.totalCents)}</b>` +
-    (customer.city ? `\n${tgEscape(customer.city)}${customer.province ? ` (${tgEscape(customer.province)})` : ''}` : ''),
+    (customer.city ? `\n${tgEscape(customer.city)}${customer.province ? ` (${tgEscape(customer.province)})` : ''}` : '') +
+    (emailFails.length
+      ? `\n\n⚠️ <b>No se pudo enviar por email:</b> ${tgEscape(emailFails.join(', '))}. Revisa el pedido en el panel.`
+      : ''),
   ).catch(() => null);
 
   clearCart();

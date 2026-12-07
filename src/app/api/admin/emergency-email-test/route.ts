@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
-import { isEmailConfigured, sendTestEmail } from '@/lib/email';
+import { isEmailConfigured, sendTestEmail, buildTransporter } from '@/lib/email';
 import { getAdminSession } from '@/lib/auth';
 import { canAccessPath } from '@/lib/admin-roles';
 
@@ -114,6 +114,52 @@ export async function GET(req: Request) {
       lines.push('⚠️ Ninguna combinación autentica → la CONTRASEÑA del buzón no coincide,');
       lines.push('   o el buzón aún no está activo. Resetea la contraseña en Hostinger y');
       lines.push('   vuelve a probar (Emails → pedidos@lomhifar.es → cambiar contraseña).');
+    }
+    return text(lines.join('\n'), 200);
+  }
+
+  // -------- MODO SONDA DE ENVÍO REAL: manda un email de verdad por cada combo --------
+  // A diferencia de ?probe=1 (que solo AUTENTICA con verify()), esto hace un
+  // sendMail completo y dice qué puerto ENTREGA de verdad. Útil cuando el login
+  // va bien pero el envío falla con "Connection closed unexpectedly".
+  if (url.searchParams.get('sendprobe')) {
+    const dest = to || user;
+    lines.push('=== SONDA DE ENVÍO REAL (manda un email de prueba por cada combo) ===');
+    lines.push(`Destino: ${dest}`);
+    lines.push('');
+
+    const from = `"Lomhifar" <${(process.env.SMTP_FROM_EMAIL ?? user).trim()}>`;
+    const combos = [
+      { host: 'smtp.hostinger.com', port: 465, secure: true },
+      { host: 'smtp.hostinger.com', port: 587, secure: false },
+    ];
+
+    let algunaOk = false;
+    for (const c of combos) {
+      const label = `${c.host}:${c.port} (secure=${c.secure})`;
+      try {
+        const t = buildTransporter({ host: c.host, port: c.port, secure: c.secure, user, pass });
+        await t.sendMail({
+          from,
+          to: dest,
+          subject: `Prueba envío real ${c.port} · Lomhifar`,
+          text: `Este email se ha enviado DE VERDAD por ${label}. Si lo recibes, este puerto entrega bien.`,
+        });
+        algunaOk = true;
+        lines.push(`✅ ${label}  → ENVÍO ACEPTADO (revisa si llega a ${dest})`);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        lines.push(`❌ ${label}  → ${msg.split('\n')[0]}`);
+      }
+    }
+
+    lines.push('');
+    if (algunaOk) {
+      lines.push('👉 Mira cuál de los ✅ LLEGA de verdad a tu bandeja y pon ese');
+      lines.push('   SMTP_PORT/SMTP_SECURE en Railway (587 → secure=false; 465 → secure=true).');
+    } else {
+      lines.push('⚠️ Ningún puerto ha aceptado el envío. Puede ser un bloqueo temporal');
+      lines.push('   del buzón en Hostinger (límite de envío) o el buzón sin salida SMTP.');
     }
     return text(lines.join('\n'), 200);
   }

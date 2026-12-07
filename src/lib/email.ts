@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 
 let cached: Transporter | null = null;
 
@@ -45,6 +46,36 @@ export async function sendTestEmail(to: string): Promise<{ configured: boolean }
   return { configured };
 }
 
+/**
+ * Construye un transporter SMTP con opciones robustas. Se expone para que el
+ * diagnóstico pueda probar ENVÍOS REALES por varios puertos sin tocar Railway.
+ *
+ * Importante: NO usa `pool` (cada envío abre su propia conexión y la cierra),
+ * y fija timeouts + TLS explícito. Hostinger en 465 a veces cierra la conexión
+ * al mandar el mensaje ("Connection closed unexpectedly") si el socket se queda
+ * sin servername o sin versión mínima de TLS.
+ */
+export function buildTransporter(opts: {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+}): Transporter {
+  const options: SMTPTransport.Options = {
+    host: opts.host,
+    port: opts.port,
+    secure: opts.secure,
+    auth: { user: opts.user, pass: opts.pass },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
+    requireTLS: !opts.secure, // en 587 fuerza STARTTLS
+    tls: { servername: opts.host, minVersion: 'TLSv1.2' },
+  };
+  return nodemailer.createTransport(options);
+}
+
 function getTransporter(): Transporter {
   if (cached) return cached;
 
@@ -60,12 +91,7 @@ function getTransporter(): Transporter {
     return cached;
   }
 
-  cached = nodemailer.createTransport({
-    host,
-    port,
-    secure,
-    auth: { user, pass },
-  });
+  cached = buildTransporter({ host, port, secure, user, pass });
   return cached;
 }
 
