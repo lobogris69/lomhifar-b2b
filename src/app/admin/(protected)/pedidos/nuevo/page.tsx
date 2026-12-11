@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { ArrowLeft, ClipboardPlus } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
@@ -21,6 +22,11 @@ export default async function NewManualOrderPage() {
 
   const maxCharsPerLine = Number(settings[SETTING_KEYS.MAX_CHARS_PER_LINE]) || 19;
 
+  // Clave de idempotencia única por carga de la página: viaja en el formulario
+  // y evita que un doble clic / reintento de red cree pedidos manuales
+  // duplicados (misma protección que ya tiene la tienda web).
+  const idemKey = randomUUID();
+
   return (
     <div className="p-4 sm:p-6 lg:p-10 max-w-5xl space-y-6">
       <div>
@@ -43,7 +49,7 @@ export default async function NewManualOrderPage() {
         </div>
       </div>
 
-      <ManualOrderForm customers={customers} maxCharsPerLine={maxCharsPerLine} />
+      <ManualOrderForm customers={customers} maxCharsPerLine={maxCharsPerLine} idemKey={idemKey} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { crearPedidoNumerado } from '@/lib/numero-de-pedido';
 import { asegurarClienteMostrador, notaDeTalonario } from '@/lib/mostrador';
@@ -118,6 +119,21 @@ export async function createManualOrder(
 ): Promise<CreateManualOrderState> {
   const session = await requireAdmin({ write: true });
 
+  // Idempotencia: si este mismo envío ya creó un pedido (doble clic, reintento
+  // de red, botón atrás), no se crea otro; se lleva al que ya existe. Misma
+  // protección que la tienda web.
+  const idem = String(formData.get('idem') ?? '').trim();
+  if (idem) {
+    const yaCreado = await prisma.order.findUnique({
+      where: { idempotencyKey: idem },
+      select: { id: true },
+    });
+    if (yaCreado) {
+      revalidatePath('/admin/pedidos');
+      redirect(`/admin/pedidos/${yaCreado.id}?creado=1`);
+    }
+  }
+
   const parsed = createOrderSchema.safeParse({
     customerId: String(formData.get('customerId') ?? ''),
     talonario: formData.get('talonario') ? 'on' : undefined,
@@ -192,9 +208,12 @@ export async function createManualOrder(
 
   const { items, totals } = await priceCart(cartInput);
 
-  const order = await crearPedidoNumerado((numeroDePedido) => prisma.order.create({
+  let order: Prisma.OrderGetPayload<{ include: { items: true } }>;
+  try {
+    order = await crearPedidoNumerado((numeroDePedido) => prisma.order.create({
     data: {
       number: numeroDePedido,
+      idempotencyKey: idem || null,
       customerId: customer.id,
       pharmacyName: esTalonario ? nombreFarmacia : customer.pharmacyName,
       cif: customer.cif,
@@ -238,6 +257,26 @@ export async function createManualOrder(
     },
     include: { items: true },
   }));
+  } catch (e) {
+    // Choque por la clave de idempotencia = doble envío del mismo formulario.
+    // El pedido ya lo creó la otra petición: se va a ese, sin duplicar.
+    if (
+      idem &&
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === 'P2002' &&
+      String(e.meta?.target ?? '').includes('idempotencyKey')
+    ) {
+      const yaCreado = await prisma.order.findUnique({
+        where: { idempotencyKey: idem },
+        select: { id: true },
+      });
+      if (yaCreado) {
+        revalidatePath('/admin/pedidos');
+        redirect(`/admin/pedidos/${yaCreado.id}?creado=1`);
+      }
+    }
+    throw e;
+  }
 
   // Los pedidos de PRUEBA NO tocan el stock real.
   if (!isTest) {

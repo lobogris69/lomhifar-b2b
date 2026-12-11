@@ -22,6 +22,8 @@ interface CustomerLite {
 interface Props {
   customers: CustomerLite[];
   maxCharsPerLine: number;
+  /** Clave de idempotencia (una por carga de la página) para no duplicar pedidos. */
+  idemKey?: string;
 }
 
 interface ItemDraft {
@@ -66,7 +68,7 @@ function SubmitBtn({ label }: { label: string }) {
   );
 }
 
-export function ManualOrderForm({ customers, maxCharsPerLine }: Props) {
+export function ManualOrderForm({ customers, maxCharsPerLine, idemKey }: Props) {
   const [state, action] = useFormState(createManualOrder, initialOrder);
   const [qcState, qcAction] = useFormState(quickCreateCustomer, initialQC);
 
@@ -396,6 +398,7 @@ export function ManualOrderForm({ customers, maxCharsPerLine }: Props) {
       <form action={action} className="card p-5 space-y-4">
         <h2 className="text-sm font-semibold text-ink-900">3. Origen del pedido y notas</h2>
 
+        {idemKey && <input type="hidden" name="idem" value={idemKey} />}
         <input type="hidden" name="customerId" value={modoTalonario ? '' : selectedCustomerId} />
         {modoTalonario && (
           <>
