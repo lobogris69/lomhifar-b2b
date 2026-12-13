@@ -15,4 +15,6 @@ cmds = [
 ]
 
 [start]
-cmd = "npm run start:prod"
+# 13-dic-2026: sin npm delante (ocupaba 45 MB todo el dia) y con tope de memoria para Node.
+# Hace lo mismo que "npm run start:prod"; si cambias uno, cambia el otro.
+cmd = "sh -c 'npx prisma db push --accept-data-loss --skip-generate && npx tsx prisma/seed.ts && npx tsx prisma/seed-demo.ts && exec node --max-old-space-size=192 node_modules/next/dist/bin/next start -p ${PORT:-3000}'"
