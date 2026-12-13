@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Histórico DXF · Admin Lomhifar' };
 
 interface PageProps {
-  searchParams: { q?: string };
+  searchParams: Promise<{ q?: string }>;
 }
 
 /** Formatea "2026-08-03" a "Lunes 3 de agosto de 2026" en español.
@@ -42,7 +42,8 @@ function humanTime(dt: Date): string {
   }
 }
 
-export default async function LaserArchivePage({ searchParams }: PageProps) {
+export default async function LaserArchivePage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q ?? '').trim();
 
   // Filtro opcional por texto grabado / cliente

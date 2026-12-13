@@ -8,7 +8,8 @@ import { CompleteResetForm } from './CompleteForm';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Nueva contraseña · Admin Lomhifar' };
 
-export default async function CompleteResetPage({ params }: { params: { token: string } }) {
+export default async function CompleteResetPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   // Validamos el token antes de mostrar el formulario
   const row = await prisma.adminPasswordReset.findUnique({
     where: { token: params.token },

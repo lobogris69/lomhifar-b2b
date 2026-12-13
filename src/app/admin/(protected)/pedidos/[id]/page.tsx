@@ -22,7 +22,8 @@ import { extractUniqueEngravings, slugForFilename } from '@/lib/laser';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pedido · Admin Lomhifar' };
 
-export default async function AdminOrderPage({ params }: { params: { id: string } }) {
+export default async function AdminOrderPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const [order, mrEnabled, enviados] = await Promise.all([
     prisma.order.findUnique({
       where: { id: params.id },

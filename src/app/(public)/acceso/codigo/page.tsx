@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Verificar código · Lomhifar' };
 
 export default async function CodePage() {
-  const customerId = cookies().get('lomhifar_pending_access')?.value;
+  const customerId = (await cookies()).get('lomhifar_pending_access')?.value;
   if (!customerId) redirect('/acceso');
 
   const [customer, t] = await Promise.all([

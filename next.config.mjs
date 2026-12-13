@@ -26,6 +26,8 @@ const nextConfig = {
       },
     ];
   },
+  // Next 15: antes experimental.serverComponentsExternalPackages.
+  serverExternalPackages: ['potrace', 'jimp'],
   experimental: {
     serverActions: {
       bodySizeLimit: '10mb',
@@ -35,7 +37,6 @@ const nextConfig = {
     // revienta en producción con «Right-hand side of 'instanceof' is not
     // callable». Se cargan desde node_modules tal cual, en tiempo de
     // ejecución.
-    serverComponentsExternalPackages: ['potrace', 'jimp'],
   },
 };
 

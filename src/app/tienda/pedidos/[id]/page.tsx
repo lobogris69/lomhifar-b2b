@@ -13,13 +13,14 @@ import { getAllSiteTexts } from '@/lib/site-texts';
 
 export const metadata = { title: 'Detalle de pedido · Lomhifar' };
 
-export default async function OrderDetailPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { nuevo?: string };
-}) {
+export default async function OrderDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ nuevo?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const session = await getCustomerSession();
   const [order, t] = await Promise.all([
     prisma.order.findFirst({

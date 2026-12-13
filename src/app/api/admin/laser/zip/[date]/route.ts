@@ -10,10 +10,8 @@ export const dynamic = 'force-dynamic';
  * date en formato YYYY-MM-DD (Europe/Madrid).
  * Devuelve un ZIP con todos los DXF generados ese día.
  */
-export async function GET(
-  _req: Request,
-  { params }: { params: { date: string } },
-) {
+export async function GET(_req: Request, props: { params: Promise<{ date: string }> }) {
+  const params = await props.params;
   await requireAdmin();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(params.date)) {
     return new NextResponse('Fecha no válida (YYYY-MM-DD)', { status: 400 });

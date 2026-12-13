@@ -85,7 +85,7 @@ export const cartItemSchema = z.object({
   line2: z.string().max(40),
   line3: z.string().max(40),
   confirmed: z.literal(true, {
-    errorMap: () => ({ message: 'Debes confirmar que los datos son correctos' }),
+    error: 'Debes confirmar que los datos son correctos',
   }),
 });
 

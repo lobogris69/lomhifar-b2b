@@ -12,11 +12,12 @@ import { getMonthlyOrderStats, getTopCustomers, getUnitsByColor } from '@/lib/st
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminDashboardPage({
-  searchParams,
-}: {
-  searchParams?: { sinpermiso?: string };
-}) {
+export default async function AdminDashboardPage(
+  props: {
+    searchParams?: Promise<{ sinpermiso?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const [
     customers,
     pendingApps,

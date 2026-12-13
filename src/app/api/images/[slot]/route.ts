@@ -3,10 +3,8 @@ import { getSiteImageBytes } from '@/lib/site-images';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(
-  _req: Request,
-  { params }: { params: { slot: string } },
-) {
+export async function GET(_req: Request, props: { params: Promise<{ slot: string }> }) {
+  const params = await props.params;
   const img = await getSiteImageBytes(params.slot);
   if (!img) {
     return new NextResponse('Image not found', { status: 404 });

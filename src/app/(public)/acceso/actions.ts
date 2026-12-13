@@ -63,8 +63,8 @@ export async function requestAccessCode(
   }
 
   const ip =
-    headers().get('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined;
-  const ua = headers().get('user-agent') ?? undefined;
+    (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined;
+  const ua = (await headers()).get('user-agent') ?? undefined;
 
   // -------- BYPASS PARA PREVIEW LOCAL --------
   // Si PREVIEW_BYPASS_CODE=true, omitimos el código por email y creamos
@@ -99,7 +99,7 @@ export async function requestAccessCode(
   // la clave fija compartida. SOLO afecta a cuentas isTest; los clientes reales
   // siguen recibiendo su código por email como siempre.
   if ((process.env.DEMO_ACCESS_CODE ?? '').trim() && customer.isTest) {
-    cookies().set(PENDING_COOKIE, customer.id, {
+    (await cookies()).set(PENDING_COOKIE, customer.id, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -149,7 +149,7 @@ export async function requestAccessCode(
     console.error('[acceso] no se pudo enviar el código de acceso:', e);
   }
 
-  cookies().set(PENDING_COOKIE, customer.id, {
+  (await cookies()).set(PENDING_COOKIE, customer.id, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -177,7 +177,7 @@ export async function verifyAccessCode(
     return { fieldErrors: fe };
   }
 
-  const customerId = cookies().get(PENDING_COOKIE)?.value;
+  const customerId = (await cookies()).get(PENDING_COOKIE)?.value;
   if (!customerId) {
     return { error: 'La sesión de acceso ha expirado. Vuelva a solicitar el código.' };
   }
@@ -194,11 +194,11 @@ export async function verifyAccessCode(
       select: { isTest: true, active: true },
     });
     if (cust?.isTest && cust.active) {
-      const ua = headers().get('user-agent') ?? undefined;
-      const ip = headers().get('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined;
+      const ua = (await headers()).get('user-agent') ?? undefined;
+      const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined;
       await createCustomerSession(customerId, { ip, userAgent: ua });
       await setTrustedDevice(customerId);
-      cookies().delete(PENDING_COOKIE);
+      (await cookies()).delete(PENDING_COOKIE);
       redirect('/tienda');
     }
   }
@@ -247,20 +247,20 @@ export async function verifyAccessCode(
     data: { consumedAt: new Date() },
   });
 
-  const ua = headers().get('user-agent') ?? undefined;
-  const ip = headers().get('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined;
+  const ua = (await headers()).get('user-agent') ?? undefined;
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined;
   await createCustomerSession(customerId, { ip, userAgent: ua });
 
   // Marca este navegador como confiable durante 1 año.
   // En el próximo login no se le pedirá código.
   await setTrustedDevice(customerId);
 
-  cookies().delete(PENDING_COOKIE);
+  (await cookies()).delete(PENDING_COOKIE);
   redirect('/tienda');
 }
 
 export async function resendAccessCode(): Promise<{ ok: boolean; error?: string }> {
-  const customerId = cookies().get(PENDING_COOKIE)?.value;
+  const customerId = (await cookies()).get(PENDING_COOKIE)?.value;
   if (!customerId) return { ok: false, error: 'Sesión expirada' };
   const customer = await prisma.customer.findUnique({ where: { id: customerId } });
   if (!customer) return { ok: false, error: 'Cliente no encontrado' };

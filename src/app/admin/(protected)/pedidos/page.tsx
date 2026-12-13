@@ -9,11 +9,12 @@ export const metadata = { title: 'Pedidos · Admin Lomhifar' };
 
 const PAGE_SIZE = 50;
 
-export default async function OrdersPage({
-  searchParams,
-}: {
-  searchParams: { q?: string; status?: string; from?: string; to?: string; page?: string };
-}) {
+export default async function OrdersPage(
+  props: {
+    searchParams: Promise<{ q?: string; status?: string; from?: string; to?: string; page?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q ?? '').trim();
   const status = (searchParams.status ?? '').trim();
   const from = (searchParams.from ?? '').trim();
@@ -92,6 +93,7 @@ export default async function OrdersPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa a proposito, como estaba en Next 14 */}
           <a href="/admin/pedidos/nuevo" className="btn-primary">
             <ClipboardPlus className="h-4 w-4" /> Nuevo pedido manual
           </a>

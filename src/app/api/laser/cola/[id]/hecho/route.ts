@@ -23,10 +23,8 @@ export const dynamic = 'force-dynamic';
  * Lo segundo importa: si el operario cancela o el trabajo falla, el pedido no
  * puede quedarse marcado como grabado, o se enviaría una pulsera en blanco.
  */
-export async function POST(
-  req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const rechazo = await rechazoDeAutenticacion(req);
   if (rechazo) {
     return NextResponse.json({ error: rechazo }, { status: 401 });

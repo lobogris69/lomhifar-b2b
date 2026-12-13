@@ -9,7 +9,8 @@ import { CustomerForm } from '../CustomerForm';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Editar cliente · Admin Lomhifar' };
 
-export default async function EditCustomerPage({ params }: { params: { id: string } }) {
+export default async function EditCustomerPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const c = await prisma.customer.findUnique({ where: { id: params.id } });
   if (!c) notFound();
 

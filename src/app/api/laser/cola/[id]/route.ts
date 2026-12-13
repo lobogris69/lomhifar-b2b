@@ -12,10 +12,8 @@ export const dynamic = 'force-dynamic';
  * no lo coja otra vez el siguiente sondeo. Si el puente no llega a grabarlo,
  * vuelve solo a la cola pasado un rato (ver laser-cola.ts).
  */
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const rechazo = await rechazoDeAutenticacion(req);
   if (rechazo) {
     return NextResponse.json({ error: rechazo }, { status: 401 });

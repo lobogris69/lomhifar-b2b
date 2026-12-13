@@ -9,14 +9,15 @@ export const metadata = { title: 'Clientes · Admin Lomhifar' };
 
 const PAGE_SIZE = 50;
 
-export default async function CustomersPage({
-  searchParams,
-}: {
-  searchParams: {
-    q?: string; status?: string; page?: string;
-    borrado?: string; desactivado?: string; nosepudo?: string;
-  };
-}) {
+export default async function CustomersPage(
+  props: {
+    searchParams: Promise<{
+      q?: string; status?: string; page?: string;
+      borrado?: string; desactivado?: string; nosepudo?: string;
+    }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q ?? '').trim();
   const status = searchParams.status ?? '';
   const page = Math.max(1, parseInt(searchParams.page ?? '1', 10) || 1);

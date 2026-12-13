@@ -28,7 +28,7 @@ function esquemaDeAlta(maxChars: number, minUds: number) {
     line2: z.string().max(maxChars, largo),
     line3: z.string().max(maxChars, largo),
     confirmed: z.literal('on', {
-      errorMap: () => ({ message: 'Debe confirmar que los datos son correctos' }),
+      error: 'Debe confirmar que los datos son correctos',
     }),
   });
 }
@@ -67,7 +67,7 @@ export async function addBraceletToCart(
     return { fieldErrors: fe };
   }
 
-  const cabe = addToCart({
+  const cabe = await addToCart({
     color: parsed.data.color,
     quantity: parsed.data.quantity,
     line1: parsed.data.line1,

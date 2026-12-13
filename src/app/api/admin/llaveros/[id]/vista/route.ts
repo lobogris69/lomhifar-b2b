@@ -13,7 +13,8 @@ export const dynamic = 'force-dynamic';
  * al abrir la pestaña. Así el navegador la pide como una imagen más, la
  * pinta, y la página se queda ligera.
  */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getAdminSession();
   if (!session) return new NextResponse('Unauthorized', { status: 401 });
   if (!canAccessPath(session.role, '/admin/llaveros')) {

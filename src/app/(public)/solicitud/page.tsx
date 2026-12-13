@@ -7,11 +7,12 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'Solicitud de alta · Lomhifar' };
 
-export default async function SolicitudPage({
-  searchParams,
-}: {
-  searchParams: { cif?: string; email?: string };
-}) {
+export default async function SolicitudPage(
+  props: {
+    searchParams: Promise<{ cif?: string; email?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const t = await getAllSiteTexts();
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">

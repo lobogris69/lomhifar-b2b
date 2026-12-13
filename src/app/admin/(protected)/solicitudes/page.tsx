@@ -6,11 +6,12 @@ import { approveApplication, rejectApplication } from './actions';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Solicitudes · Admin Lomhifar' };
 
-export default async function ApplicationsPage({
-  searchParams,
-}: {
-  searchParams: { status?: string };
-}) {
+export default async function ApplicationsPage(
+  props: {
+    searchParams: Promise<{ status?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const status = (searchParams.status as 'PENDING' | 'APPROVED' | 'REJECTED') ?? 'PENDING';
 
   const apps = await prisma.pharmacyApplication.findMany({

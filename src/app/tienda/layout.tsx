@@ -8,7 +8,7 @@ import { Logo } from '@/components/brand/Logo';
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const session = await getCustomerSession();
   if (!session) redirect('/acceso');
-  const cart = readCart();
+  const cart = await readCart();
   const cartCount = cart.reduce((a, b) => a + b.quantity, 0);
   const logo = <Logo />;
 

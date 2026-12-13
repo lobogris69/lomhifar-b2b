@@ -74,7 +74,7 @@ export async function createAdminSession(admin: {
     password: SESSION_SECRET,
     ttl: ADMIN_TTL,
   });
-  cookies().set(ADMIN_COOKIE, sealed, {
+  (await cookies()).set(ADMIN_COOKIE, sealed, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -84,7 +84,7 @@ export async function createAdminSession(admin: {
 }
 
 export async function getAdminSession(): Promise<AdminSessionData | null> {
-  const cookie = cookies().get(ADMIN_COOKIE);
+  const cookie = (await cookies()).get(ADMIN_COOKIE);
   if (!cookie?.value) return null;
 
   let data: AdminSessionData;
@@ -122,8 +122,8 @@ export async function getAdminSession(): Promise<AdminSessionData | null> {
   }
 }
 
-export function destroyAdminSession() {
-  cookies().delete(ADMIN_COOKIE);
+export async function destroyAdminSession() {
+  (await cookies()).delete(ADMIN_COOKIE);
 }
 
 /**
@@ -183,7 +183,7 @@ export async function createCustomerSession(
   await prisma.customerSession.create({
     data: { customerId, token, expiresAt, ip: meta.ip, userAgent: meta.userAgent },
   });
-  cookies().set(CUSTOMER_COOKIE, token, {
+  (await cookies()).set(CUSTOMER_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -193,7 +193,7 @@ export async function createCustomerSession(
 }
 
 export async function getCustomerSession() {
-  const cookie = cookies().get(CUSTOMER_COOKIE);
+  const cookie = (await cookies()).get(CUSTOMER_COOKIE);
   if (!cookie?.value) return null;
   const session = await prisma.customerSession.findUnique({
     where: { token: cookie.value },
@@ -220,7 +220,7 @@ export async function getCustomerSession() {
       })
       .catch(() => null);
     try {
-      cookies().set(CUSTOMER_COOKIE, cookie.value, {
+      (await cookies()).set(CUSTOMER_COOKIE, cookie.value, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
@@ -238,17 +238,17 @@ export async function getCustomerSession() {
 }
 
 export async function destroyCustomerSession() {
-  const cookie = cookies().get(CUSTOMER_COOKIE);
+  const cookie = (await cookies()).get(CUSTOMER_COOKIE);
   if (cookie?.value) {
     await prisma.customerSession
       .delete({ where: { token: cookie.value } })
       .catch(() => null);
   }
-  cookies().delete(CUSTOMER_COOKIE);
+  (await cookies()).delete(CUSTOMER_COOKIE);
   // Al hacer logout explícito también borramos el "dispositivo de confianza"
   // para evitar sorpresas (si el usuario cierra sesión es porque NO quiere
   // entrar automáticamente la próxima vez).
-  cookies().delete(TRUSTED_DEVICE_COOKIE);
+  (await cookies()).delete(TRUSTED_DEVICE_COOKIE);
 }
 
 // ============================================================
@@ -270,7 +270,7 @@ export async function setTrustedDevice(customerId: string): Promise<void> {
     password: SESSION_SECRET,
     ttl: TRUSTED_DEVICE_TTL,
   });
-  cookies().set(TRUSTED_DEVICE_COOKIE, sealed, {
+  (await cookies()).set(TRUSTED_DEVICE_COOKIE, sealed, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -280,7 +280,7 @@ export async function setTrustedDevice(customerId: string): Promise<void> {
 }
 
 export async function getTrustedDeviceCustomerId(): Promise<string | null> {
-  const cookie = cookies().get(TRUSTED_DEVICE_COOKIE);
+  const cookie = (await cookies()).get(TRUSTED_DEVICE_COOKIE);
   if (!cookie?.value) return null;
   try {
     const data = await unsealData<TrustedDevicePayload>(cookie.value, {

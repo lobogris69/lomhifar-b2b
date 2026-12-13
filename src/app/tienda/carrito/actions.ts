@@ -17,27 +17,27 @@ import { notifyTelegram, tgEscape } from '@/lib/telegram';
 
 export async function removeItemAction(formData: FormData) {
   const id = String(formData.get('id') ?? '');
-  if (id) removeCartItem(id);
+  if (id) await removeCartItem(id);
   revalidatePath('/tienda/carrito');
 }
 
 export async function updateQtyAction(formData: FormData) {
   const id = String(formData.get('id') ?? '');
   const qty = Math.max(1, Math.min(9999, Number(formData.get('quantity') ?? 1)));
-  const cart = readCart();
-  writeCart(cart.map((c) => (c.id === id ? { ...c, quantity: qty } : c)));
+  const cart = await readCart();
+  await writeCart(cart.map((c) => (c.id === id ? { ...c, quantity: qty } : c)));
   revalidatePath('/tienda/carrito');
 }
 
 export async function clearCartAction() {
-  clearCart();
+  await clearCart();
   revalidatePath('/tienda/carrito');
 }
 
 const checkoutSchema = z.object({
   note: z.string().max(1000).optional(),
   confirm: z.literal('on', {
-    errorMap: () => ({ message: 'Debe confirmar el pedido para continuar' }),
+    error: 'Debe confirmar el pedido para continuar',
   }),
 });
 
@@ -64,13 +64,13 @@ export async function placeOrder(
       select: { id: true },
     });
     if (yaCreado) {
-      clearCart();
+      await clearCart();
       revalidatePath('/tienda/carrito');
       redirect(`/tienda/pedidos/${yaCreado.id}?nuevo=1`);
     }
   }
 
-  const cart = readCart();
+  const cart = await readCart();
   if (cart.length === 0) return { error: 'El carrito está vacío.' };
 
   const parsed = checkoutSchema.safeParse({
@@ -157,7 +157,7 @@ export async function placeOrder(
         select: { id: true },
       });
       if (yaCreado) {
-        clearCart();
+        await clearCart();
         revalidatePath('/tienda/carrito');
         redirect(`/tienda/pedidos/${yaCreado.id}?nuevo=1`);
       }
@@ -318,7 +318,7 @@ export async function placeOrder(
       : ''),
   ).catch(() => null);
 
-  clearCart();
+  await clearCart();
   revalidatePath('/tienda/carrito');
   redirect(`/tienda/pedidos/${order.id}?nuevo=1`);
 }

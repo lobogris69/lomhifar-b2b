@@ -35,7 +35,7 @@ export async function requestReset(
 
   const token = generateToken();
   const expiresAt = new Date(Date.now() + RESET_TTL_MIN * 60 * 1000);
-  const ip = headers().get('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined;
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? undefined;
 
   await prisma.adminPasswordReset.create({
     data: { adminId: admin.id, token, expiresAt, ip },

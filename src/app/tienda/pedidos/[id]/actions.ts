@@ -26,7 +26,7 @@ export async function reorderAction(formData: FormData) {
   // que nadie se enterara.
   let metidas = 0;
   for (const it of order.items) {
-    const cabe = addToCart({
+    const cabe = await addToCart({
       color: it.color,
       quantity: it.quantity,
       line1: it.line1,

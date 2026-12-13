@@ -13,10 +13,8 @@ export const dynamic = 'force-dynamic';
  * grabadora saca cuántas pulseras hacer. Sirve para repetir un grabado:
  * una si salió mal, o varias si la farmacia pide más.
  */
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await requireAdmin();
   const file = await prisma.laserFile.findUnique({ where: { id: params.id } });
   if (!file) return new NextResponse('Archivo no encontrado', { status: 404 });

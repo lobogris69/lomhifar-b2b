@@ -23,10 +23,8 @@ export const dynamic = 'force-dynamic';
  *   /api/admin/pedidos/xxx/laser?line=0            → DXF descarga
  *   /api/admin/pedidos/xxx/laser?line=0&format=svg → SVG preview inline
  */
-export async function GET(
-  req: Request,
-  { params }: { params: { id: string } },
-) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   // Solo admin (VIEWER incluido — es solo lectura de un archivo)
   await requireAdmin();
 

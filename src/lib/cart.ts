@@ -45,8 +45,8 @@ export type CartItem = z.infer<typeof cartItemSchema>;
 
 const cartSchema = z.array(cartItemSchema);
 
-export function readCart(): CartItem[] {
-  const cookie = cookies().get(CART_COOKIE);
+export async function readCart(): Promise<CartItem[]> {
+  const cookie = (await cookies()).get(CART_COOKIE);
   if (!cookie?.value) return [];
   try {
     const parsed = JSON.parse(cookie.value);
@@ -64,9 +64,9 @@ export function cabeElCarrito(items: CartItem[]): boolean {
   return CART_COOKIE.length + 1 + enLaCabecera.length <= MAX_BYTES;
 }
 
-export function writeCart(items: CartItem[]): void {
+export async function writeCart(items: CartItem[]): Promise<void> {
   const trimmed = items.slice(0, MAX_ITEMS);
-  cookies().set(CART_COOKIE, JSON.stringify(trimmed), {
+  (await cookies()).set(CART_COOKIE, JSON.stringify(trimmed), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -75,8 +75,8 @@ export function writeCart(items: CartItem[]): void {
   });
 }
 
-export function clearCart(): void {
-  cookies().delete(CART_COOKIE);
+export async function clearCart(): Promise<void> {
+  (await cookies()).delete(CART_COOKIE);
 }
 
 export function newCartItemId(): string {
@@ -87,17 +87,17 @@ export function newCartItemId(): string {
  * Añade una línea al carrito. Devuelve `false` si ya no cabe, para que quien
  * llama avise en pantalla en vez de dar el añadido por bueno.
  */
-export function addToCart(item: Omit<CartItem, 'id'>): boolean {
-  const cart = readCart();
+export async function addToCart(item: Omit<CartItem, 'id'>): Promise<boolean> {
+  const cart = await readCart();
   cart.push({ ...item, id: newCartItemId() });
   if (!cabeElCarrito(cart)) return false;
-  writeCart(cart);
+  await writeCart(cart);
   return true;
 }
 
-export function removeCartItem(id: string): CartItem[] {
-  const cart = readCart().filter((i) => i.id !== id);
-  writeCart(cart);
+export async function removeCartItem(id: string): Promise<CartItem[]> {
+  const cart = (await readCart()).filter((i) => i.id !== id);
+  await writeCart(cart);
   return cart;
 }
 

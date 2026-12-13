@@ -15,12 +15,13 @@ import { getSiteImageMeta } from '@/lib/site-images';
 
 export const metadata = { title: 'Carrito · Lomhifar' };
 
-export default async function CartPage({
-  searchParams,
-}: {
-  searchParams: { added?: string; reordered?: string; parcial?: string; de?: string };
-}) {
-  const cart = readCart();
+export default async function CartPage(
+  props: {
+    searchParams: Promise<{ added?: string; reordered?: string; parcial?: string; de?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const cart = await readCart();
   const [{ items, totals }, settings, t, photoBlackMeta, photoRedMeta] = await Promise.all([
     priceCart(cart),
     getSettings(),
