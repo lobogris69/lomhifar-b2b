@@ -93,7 +93,6 @@ export default async function OrdersPage(
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- carga completa a proposito, como estaba en Next 14 */}
           <a href="/admin/pedidos/nuevo" className="btn-primary">
             <ClipboardPlus className="h-4 w-4" /> Nuevo pedido manual
           </a>
